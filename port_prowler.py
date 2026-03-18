@@ -1,10 +1,11 @@
+from cli import parse_args
+from validators import validate_ip
+from models import ScanResult
+from ports import parse_ports
+from scanners import tcp_connect_scan, udp_connect_scan
+from output import print_results, save_results
+
 def main():
-    from cli import parse_args
-    from validators import validate_ip
-    from models import ScanResult
-    from ports import parse_ports
-    from scanners import tcp_connect_scan
-    from output import print_results, save_results
 
     args = parse_args()
     
@@ -12,8 +13,8 @@ def main():
         print(f"Error: Invalid IP address '{args.target_ip}'")
         return
     
-    if not args.tcp:
-        print("Error: Please specify a scan type (e.g., -tcp)")
+    if not args.tcp and not args.udp:
+        print("Error: Please specify a scan type (e.g., -tcp, -udp)")
         return
     
     if not args.ports:
@@ -25,9 +26,15 @@ def main():
     results = []
     
     for port in parsed_ports:
-        state = tcp_connect_scan(args.target_ip, port)
-        result = ScanResult(port=port, protocol="tcp", state=state.capitalize())
-        results.append(result)
+        if args.tcp:
+            state = tcp_connect_scan(args.target_ip, port)
+            result = ScanResult(port=port, protocol="tcp", state=state.capitalize())
+            results.append(result)
+
+        if args.udp:
+            state = udp_connect_scan(args.target_ip, port)
+            result = ScanResult(port=port, protocol="udp", state=state.capitalize())
+            results.append(result)
     
     print_results(results, args.target_ip)
     
