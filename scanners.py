@@ -1,16 +1,24 @@
 import socket
+from scapy.all import IP, TCP, ICMP, sr1
 
-def tcp_connect_scan(ip, port, timeout=1.0):
-
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
-        sock.settimeout(timeout)
-        result = sock.connect_ex((ip, port))
-        if result == 0:
-            return "open"
-        elif result == 111:  # Connection refused
-            return "closed"
-        else:
-            return "filtered"
+def tcp_connect_scan(ip, port, timeout=3.0):
+    
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.settimeout(timeout)
+            result = sock.connect_ex((ip, port))
+            if result == 0:
+                return "open"
+            elif result in (111, 61, 11): 
+                return "closed"
+            else:
+                if result in (110, 113):  
+                    return "filtered"
+                return "filtered"
+    except socket.timeout:
+        return "filtered"
+    except Exception as e:
+        return "filtered"
         
 def udp_connect_scan(ip, port, timeout=2.0):
 
@@ -26,3 +34,25 @@ def udp_connect_scan(ip, port, timeout=2.0):
             return "closed"
         except OSError:
             return "filtered"
+        
+def stealth_connect_scan(ip, port, timeout=1.0):
+    packet = IP(dst=ip) / TCP(dport=port, flags="S")
+    response = sr1(packet, timeout=timeout, verbose=0)
+
+    if response is None:
+        return "filtered"
+    
+    if response.haslayer(TCP):
+        tcp_layer = response.getlayer(TCP)
+        flags = tcp_layer.flags
+
+        if flags == 0x12: 
+            return "open"
+        
+        elif flags == 0x14:
+            return "closed"
+        
+    if response.haslayer(ICMP):
+        return "filtered"
+    
+    return "filtered"

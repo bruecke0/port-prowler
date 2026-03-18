@@ -2,7 +2,7 @@ from cli import parse_args
 from validators import validate_ip
 from models import ScanResult
 from ports import parse_ports
-from scanners import tcp_connect_scan, udp_connect_scan
+from scanners import tcp_connect_scan, udp_connect_scan, stealth_connect_scan
 from output import print_results, save_results
 
 def main():
@@ -13,8 +13,8 @@ def main():
         print(f"Error: Invalid IP address '{args.target_ip}'")
         return
     
-    if not args.tcp and not args.udp:
-        print("Error: Please specify a scan type (e.g., -tcp, -udp)")
+    if not args.tcp and not args.udp and not args.s:
+        print("Error: Please specify a scan type (-tcp, -udp, -s)")
         return
     
     if not args.ports:
@@ -34,6 +34,14 @@ def main():
         if args.udp:
             state = udp_connect_scan(args.target_ip, port)
             result = ScanResult(port=port, protocol="udp", state=state.capitalize())
+            results.append(result)
+
+        if args.s:
+            try:
+                state = stealth_connect_scan(args.target_ip, port)
+            except PermissionError:
+                print("Error: stealth scan requires elevated privileges. Run with sudo")
+            result = ScanResult(port=port, protocol="tcp", state=state.capitalize())
             results.append(result)
     
     print_results(results, args.target_ip)

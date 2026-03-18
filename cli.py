@@ -15,7 +15,7 @@ def parse_args():
     options.add_argument("-p", dest="ports", help="Specify ports (single, multiple comma-separated, or range)")
     options.add_argument("-tcp", dest="tcp", action="store_true", help="Perform TCP scan")
     options.add_argument("-udp", dest="udp", action="store_true", help="Perform UDP scan")
-    options.add_argument("-s", dest="stealth", action="store_true", help="Perform stealth scan")
+    options.add_argument("-s", dest="s", action="store_true", help="Perform stealth scan")
     options.add_argument("-f", dest="filename", help="Save output to file")
 
     return parser.parse_args()
