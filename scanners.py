@@ -1,5 +1,7 @@
 import socket
 from scapy.all import IP, TCP, ICMP, send, sr1
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from models import ScanResult
 
 def tcp_connect_scan(ip, port, timeout=3.0):
     
@@ -56,7 +58,7 @@ def stealth_connect_scan(ip, port, timeout=1.0):
                 seq=response[TCP].ack
             ),
             verbose=0)
-            
+
             return "open"
         
         elif flags == 0x14:
@@ -66,3 +68,29 @@ def stealth_connect_scan(ip, port, timeout=1.0):
         return "filtered"
     
     return "filtered"
+
+
+def run_single_scan(scan_func, ip, port, protocol):
+    state = scan_func(ip, port)
+    return ScanResult(port=port, protocol=protocol, state=state.capitalize())
+
+def parallel_port_scanner(scan_func, ip, ports, protocol, max_workers=50):
+    results = []
+
+    with ThreadPoolExecutor(max_workers=max_workers) as executor:
+        future_to_port = {
+            executor.submit(run_single_scan, scan_func, ip, port, protocol): port
+            for port in ports
+        }
+
+        for future in as_completed(future_to_port):
+            try:
+                results.append(future.result())
+            except Exception:
+                port = future_to_port[future]
+                results.append(
+                    ScanResult(port=port, protocol=protocol, state="filtered")
+                    )
+            
+    results.sort(key=lambda result: result.port)
+    return results

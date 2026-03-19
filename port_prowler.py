@@ -2,7 +2,7 @@ from cli import parse_args
 from validators import validate_ip
 from models import ScanResult
 from ports import parse_ports
-from scanners import tcp_connect_scan, udp_connect_scan, stealth_connect_scan
+from scanners import tcp_connect_scan, udp_connect_scan, stealth_connect_scan, parallel_port_scanner
 from output import print_results, save_results
 
 def main():
@@ -28,27 +28,43 @@ def main():
 
     
     results = []
-    
-    for port in parsed_ports:
-        if args.tcp:
-            state = tcp_connect_scan(args.target_ip, port)
-            result = ScanResult(port=port, protocol="tcp", state=state.capitalize())
-            results.append(result)
 
-        if args.udp:
-            state = udp_connect_scan(args.target_ip, port)
-            result = ScanResult(port=port, protocol="udp", state=state.capitalize())
-            results.append(result)
+    if args.tcp:
+        results.extend(
+            parallel_port_scanner(
+                tcp_connect_scan,
+                args.target_ip,
+                parsed_ports,
+                "tcp",
+                args.threads
+                )
+            )
+        
+    if args.udp:
+        results.extend(
+            parallel_port_scanner(
+                udp_connect_scan,
+                args.target_ip,
+                parsed_ports, 
+                "udp",
+                args.threads
+                )
+            )
 
-        if args.s:
-            try:
-                state = stealth_connect_scan(args.target_ip, port)
-            except PermissionError:
-                print("Error: stealth scan requires elevated privileges. Run with sudo")
-                return
-            
-            result = ScanResult(port=port, protocol="tcp", state=state.capitalize())
-            results.append(result)
+    if args.s:
+        try:
+            results.extend(
+                parallel_port_scanner(
+                stealth_connect_scan,
+                args.target_ip,
+                parsed_ports,
+                "tcp",
+                args.threads
+                )
+            )
+        except PermissionError:
+            print("Error: stealth scan requires elevated privileges. Run with sudo")
+            return
     
     print_results(results, args.target_ip)
     

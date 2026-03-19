@@ -17,6 +17,7 @@ def parse_args():
     options.add_argument("-udp", dest="udp", action="store_true", help="Perform UDP scan")
     options.add_argument("-s", dest="s", action="store_true", help="Perform stealth scan")
     options.add_argument("-f", dest="filename", help="Save output to file")
+    options.add_argument("--threads", type=int, default=50, help="Number of parallel workers")
 
     return parser.parse_args()
 
