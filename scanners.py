@@ -1,5 +1,5 @@
 import socket
-from scapy.all import IP, TCP, ICMP, sr1
+from scapy.all import IP, TCP, ICMP, send, sr1
 
 def tcp_connect_scan(ip, port, timeout=3.0):
     
@@ -47,6 +47,16 @@ def stealth_connect_scan(ip, port, timeout=1.0):
         flags = tcp_layer.flags
 
         if flags == 0x12: 
+            send(
+                IP(src=response[IP].dst, dst=response[IP].src) /
+                TCP(
+                sport=response[TCP].dport, 
+                dport=response[TCP].sport, 
+                flags="R",
+                seq=response[TCP].ack
+            ),
+            verbose=0)
+            
             return "open"
         
         elif flags == 0x14:

@@ -20,8 +20,12 @@ def main():
     if not args.ports:
         print("Error: Please specify ports with -p flag")
         return
-    
-    parsed_ports = parse_ports(args.ports)
+    try:
+        parsed_ports = parse_ports(args.ports)
+    except ValueError as e:
+        print(f"Error: {e}")
+        return
+
     
     results = []
     
@@ -41,6 +45,8 @@ def main():
                 state = stealth_connect_scan(args.target_ip, port)
             except PermissionError:
                 print("Error: stealth scan requires elevated privileges. Run with sudo")
+                return
+            
             result = ScanResult(port=port, protocol="tcp", state=state.capitalize())
             results.append(result)
     
