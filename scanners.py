@@ -1,7 +1,7 @@
 import socket
 from scapy.all import IP, TCP, ICMP, send, sr1
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from models import ScanResult
+from models import ScanResult, common_ports
 
 def tcp_connect_scan(ip, port, timeout=3.0):
     
@@ -19,7 +19,7 @@ def tcp_connect_scan(ip, port, timeout=3.0):
                 return "filtered"
     except socket.timeout:
         return "filtered"
-    except Exception as e:
+    except Exception :
         return "filtered"
         
 def udp_connect_scan(ip, port, timeout=2.0):
@@ -28,7 +28,7 @@ def udp_connect_scan(ip, port, timeout=2.0):
         sock.settimeout(timeout)
         try:
             sock.sendto(b"test", (ip, port))
-            data, _ = sock.recvfrom(1024)
+            sock.recvfrom(1024)
             return "open"
         except socket.timeout:
             return "filtered"
@@ -72,7 +72,13 @@ def stealth_connect_scan(ip, port, timeout=1.0):
 
 def run_single_scan(scan_func, ip, port, protocol):
     state = scan_func(ip, port)
-    return ScanResult(port=port, protocol=protocol, state=state.capitalize())
+
+    if state == "open":
+        service = common_ports.get(port, "unknown")
+    else:
+        service = "unknown"
+
+    return ScanResult(port=port, protocol=protocol, state=state.capitalize(), service=service)
 
 def parallel_port_scanner(scan_func, ip, ports, protocol, max_workers=50):
     results = []
@@ -89,7 +95,7 @@ def parallel_port_scanner(scan_func, ip, ports, protocol, max_workers=50):
             except Exception:
                 port = future_to_port[future]
                 results.append(
-                    ScanResult(port=port, protocol=protocol, state="filtered")
+                    ScanResult(port=port, protocol=protocol, state="Filtered", service="unknown")
                     )
             
     results.sort(key=lambda result: result.port)

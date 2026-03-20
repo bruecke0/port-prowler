@@ -1,5 +1,5 @@
 def format_result(result):
-    return f"Port {result.port}/{result.protocol}: {result.state}"
+    return f"Port {result.port}/{result.protocol}: {result.state} ({result.service})"
 
 def print_results(results, target_ip):
     print(f"Scan results for {target_ip}:")
