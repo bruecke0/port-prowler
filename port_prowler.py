@@ -4,6 +4,7 @@ from models import ScanResult
 from ports import parse_ports
 from scanners import tcp_connect_scan, udp_connect_scan, stealth_connect_scan, parallel_port_scanner
 from output import print_results, save_results
+from detect import detect_os
 
 def main():
 
@@ -65,11 +66,13 @@ def main():
         except PermissionError:
             print("Error: stealth scan requires elevated privileges. Run with sudo")
             return
-    
+        
+    os_guess = detect_os(args.target_ip, results)
     print_results(results, args.target_ip)
+    print(f"OS Guess: {os_guess}")
     
     if args.filename:
-        save_results(results, args.target_ip, args.filename)
+        save_results(results, args.target_ip, args.filename, os_guess)
         print(f"Results saved to {args.filename}")
 
 
