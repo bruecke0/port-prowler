@@ -1,4 +1,6 @@
 def format_result(result):
+    if result.version != "unknown":
+        return f"Port {result.port}/{result.protocol}: {result.state} ({result.service}, {result.version})"
     return f"Port {result.port}/{result.protocol}: {result.state} ({result.service})"
 
 def print_results(results, target_ip):

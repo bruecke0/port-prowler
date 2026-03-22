@@ -1,4 +1,5 @@
 import socket
+import re
 from scapy.all import IP, TCP, ICMP, send, sr1
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from models import ScanResult, common_ports
@@ -9,14 +10,14 @@ def tcp_connect_scan(ip, port, timeout=3.0):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
             sock.settimeout(timeout)
             result = sock.connect_ex((ip, port))
+            print(f"Port {port} connect_ex result: {result}")
             if result == 0:
                 return "open"
-            elif result in (111, 61, 11): 
+            elif result in (111, 61): 
                 return "closed"
-            else:
-                if result in (110, 113):  
-                    return "filtered"
+            else: 
                 return "filtered"
+    
     except socket.timeout:
         return "filtered"
     except Exception :
@@ -73,12 +74,15 @@ def stealth_connect_scan(ip, port, timeout=1.0):
 def run_single_scan(scan_func, ip, port, protocol):
     state = scan_func(ip, port)
 
-    if state == "open":
-        service = common_ports.get(port, "unknown")
-    else:
-        service = "unknown"
+    service, version = detect_service_and_version(ip, port, protocol, state)
 
-    return ScanResult(port=port, protocol=protocol, state=state.capitalize(), service=service)
+    return ScanResult(
+        port=port,
+        protocol=protocol,
+        state=state.capitalize(),
+        service=service,
+        version=version
+    )
 
 def parallel_port_scanner(scan_func, ip, ports, protocol, max_workers=50):
     results = []
@@ -92,11 +96,88 @@ def parallel_port_scanner(scan_func, ip, ports, protocol, max_workers=50):
         for future in as_completed(future_to_port):
             try:
                 results.append(future.result())
-            except Exception:
+            except Exception as e:
                 port = future_to_port[future]
+                print(f"Error scanning port {port}: {e}")
                 results.append(
-                    ScanResult(port=port, protocol=protocol, state="Filtered", service="unknown")
+                    ScanResult(
+                        port=port,
+                        protocol=protocol,
+                        state="Filtered",
+                        service="unknown",
+                        version="unknown")
                     )
             
     results.sort(key=lambda result: result.port)
     return results
+
+def grab_banner(ip, port, timeout=1.0):
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.settimeout(timeout)
+            sock.connect((ip, port))
+            banner = sock.recv(1024).decode(errors="ignore").strip()
+            return banner if banner else None
+    except Exception:
+        return None
+    
+def probe_http(ip, port, timeout=1.0):
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.settimeout(timeout)
+            sock.connect(ip, port)
+            request = b"HEAD / HTTP/1.0\r\n\r\n"
+            sock.sendall(request)
+            response = sock.recv(1024).decode(errors="ignore")
+            return response if response else None
+    except Exception:
+        return None
+    
+def parse_ssh_banner(banner):
+    if banner and banner.startswith("SSH-"):
+        version = banner.replace("SSH-2.0-", "").strip()
+        return "ssh", version
+    return None, None
+
+def parse_ftp_banner(banner):
+    if banner and banner.startswith("220"):
+        if "FTP" in banner or "vsFTPd" in banner or "ftp" in banner.lower():
+            match = re.search(r"(vsFTPd\s+[^\s\)]+)", banner, re.IGNORECASE)
+            if match:
+                return "ftp", match.group(1)
+            return "ftp", banner
+        return None, None
+    return None, None
+    
+def parse_http_response(response):
+    if response and response.startswith("HTTP/"):
+        match = re.search(r"^Server:\s*(.+)$", response, re.MULTILINE | re.IGNORECASE)
+        if match:
+            return "http", match.group(1).strip()
+        return "http", response
+    return None, None
+ 
+def detect_service_and_version(ip, port, protocol, state):
+    if state != "open":
+        return "unknown", "unknown"
+    
+    if protocol != "tcp":
+        return common_ports.get(port, "unknown"), "unknown"
+    
+    banner = grab_banner(ip, port)
+
+    service, version = parse_ssh_banner(banner)
+    if service:
+        return service, version
+    
+    service, version = parse_ftp_banner(banner)
+    if service:
+        return service, version
+    
+    response = probe_http(ip, port)
+    service, version = parse_http_response(response)
+    if service:
+        return service, version
+    
+    return common_ports.get(port, "unknown"), "unknown"
+

@@ -6,7 +6,8 @@ class ScanResult:
     protocol: str
     state: str
     service: str = "unknown"
-
+    version : str = "unknown"
+    
 common_ports = {
     21 : "ftp",
     22 : "ssh", 
