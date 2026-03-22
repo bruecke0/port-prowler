@@ -15,7 +15,9 @@ common_ports = {
     53: "dns",
     80 : "http",
     110 : "pop3",
+    111 : "rpcbind",
     139 : "netbios",
     143 : "imap",
-    443 : "https"
+    443 : "https",
+    445 : "smb"
 } 
