@@ -10,7 +10,6 @@ def tcp_connect_scan(ip, port, timeout=3.0):
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
             sock.settimeout(timeout)
             result = sock.connect_ex((ip, port))
-            print(f"Port {port} connect_ex result: {result}")
             if result == 0:
                 return "open"
             elif result in (111, 61): 

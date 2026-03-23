@@ -1,6 +1,5 @@
 from cli import parse_args
 from validators import validate_ip
-from models import ScanResult
 from ports import parse_ports
 from scanners import tcp_connect_scan, udp_connect_scan, stealth_connect_scan, parallel_port_scanner
 from output import print_results, save_results
