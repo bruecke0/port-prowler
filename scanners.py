@@ -125,7 +125,7 @@ def probe_http(ip, port, timeout=1.0):
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
             sock.settimeout(timeout)
-            sock.connect(ip, port)
+            sock.connect((ip, port))
             request = b"HEAD / HTTP/1.0\r\n\r\n"
             sock.sendall(request)
             response = sock.recv(1024).decode(errors="ignore")

@@ -8,9 +8,10 @@ def print_results(results, target_ip):
     for result in results:
         print(format_result(result))
 
-def save_results(results, target_ip, filename):
+def save_results(results, target_ip, filename, os_guess="Unknown"):
     with open(filename, 'w') as file:
         file.write(f"Scan results for {target_ip}:\n")
         for result in results:
             file.write(format_result(result) + "\n")
+        file.write(f"\nOS Guess: {os_guess}\n")
             
