@@ -51,6 +51,7 @@ def main():
                 )
             )
 
+    stealth_scan_performed = False
     if args.s:
         try:
             results.extend(
@@ -62,13 +63,16 @@ def main():
                 args.threads
                 )
             )
+            stealth_scan_performed = True
         except PermissionError:
             print("Error: stealth scan requires elevated privileges. Run with sudo")
             return
         
-    os_guess = detect_os(args.target_ip, results)
     print_results(results, args.target_ip)
-    print(f"OS Guess: {os_guess}")
+    
+    if stealth_scan_performed:
+        os_guess = detect_os(args.target_ip, results)
+        print(f"OS Guess: {os_guess}")
     
     if args.filename:
         save_results(results, args.target_ip, args.filename, os_guess)
